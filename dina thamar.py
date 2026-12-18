@@ -2,13 +2,16 @@
 Linear Algebra Final Project
 Interactive Web Application (Streamlit)
 
+Menu 0: Cover & Team
 Menu 1: Vector Operations and Visualization
 Menu 2: Geometric Transformations
 """
 from __future__ import annotations
 
+import base64
 import io
 import math
+from pathlib import Path
 
 import numpy as np
 import plotly.graph_objects as go
@@ -21,9 +24,356 @@ st.set_page_config(
     layout="wide",
 )
 
+BASE_DIR = Path(__file__).resolve().parent
+
 BLUE, ORANGE, GREEN = "#1f77b4", "#ff7f0e", "#2ca02c"
 RED, PURPLE, GRAY = "#d62728", "#9467bd", "#7f7f7f"
 EPS = 1e-9
+
+MENU_COVER = "Cover & Team"
+MENU_VECTORS = "Vector Operations and Visualization"
+MENU_TRANSFORMS = "Geometric Transformations"
+MENU_OPTIONS = [MENU_COVER, MENU_VECTORS, MENU_TRANSFORMS]
+
+TEAM_MEMBERS = [
+    {
+        "name": "Dina",
+        "nim": "004202500091",
+        "role": "Member 1",
+        "files": [
+            "member1.jpg.jpeg",
+            "member1.jpg",
+            "member1.jpeg",
+            "member1.png",
+            "member1.webp",
+        ],
+        "accent": "#f4b6c2",  # pastel rose
+        "bg": "#fff0f4",
+        "initial": "D",
+    },
+    {
+        "name": "Abyyan",
+        "nim": "004202500096",
+        "role": "Member 2",
+        "files": [
+            "member2.jpg.jpeg",
+            "member2.jpg",
+            "member2.jpeg",
+            "member2.png",
+            "member2.webp",
+        ],
+        "accent": "#a7d8f0",  # pastel sky
+        "bg": "#eef8fd",
+        "initial": "A",
+    },
+    {
+        "name": "Thamar",
+        "nim": "004202500144",
+        "role": "Member 3",
+        "files": [
+            "member3.jpg",
+            "member3.jpeg",
+            "member3.jpg.jpeg",
+            "member3.png",
+            "member3.webp",
+        ],
+        "accent": "#c9b8e8",  # pastel lavender
+        "bg": "#f4f0fb",
+        "initial": "T",
+    },
+]
+
+
+# =====================================================================
+# Theme & UI Styling (Pastel)
+# =====================================================================
+def apply_pastel_theme():
+    st.markdown(
+        """
+<style>
+.stApp {
+    background: linear-gradient(160deg, #fff9fc 0%, #f6f3ff 50%, #f2f9ff 100%);
+    color: #2f2a3b;
+}
+[data-testid="stHeader"] {
+    background: transparent;
+}
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #fceef5 0%, #efeaff 55%, #e8f4fc 100%);
+    border-right: 1px solid #e6dcf5;
+}
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span {
+    color: #352f44 !important;
+}
+.la-hero {
+    background: linear-gradient(135deg, #ffe6ef 0%, #ece4ff 52%, #dff2ff 100%);
+    border: 1.5px solid #e5d8f5;
+    border-radius: 26px;
+    padding: 40px 36px;
+    text-align: center;
+    margin-bottom: 28px;
+    box-shadow: 0 12px 28px rgba(130, 110, 165, 0.10);
+}
+.la-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.85);
+    color: #6b5492;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid #ddd0f2;
+    margin-bottom: 14px;
+}
+.la-hero-title {
+    font-size: 2.35rem;
+    font-weight: 800;
+    color: #2f2842;
+    margin: 4px 0 10px 0;
+    line-height: 1.2;
+}
+.la-hero-sub {
+    font-size: 1.03rem;
+    color: #544b6b;
+    max-width: 720px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+.la-section-title {
+    font-size: 1.38rem;
+    font-weight: 750;
+    color: #352f44;
+    margin: 22px 0 14px 0;
+    text-align: center;
+}
+.la-feature-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1.5px solid #e6def5;
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 10px;
+    box-shadow: 0 8px 20px rgba(130, 110, 165, 0.08);
+    min-height: 145px;
+}
+.la-feature-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #352f44;
+    margin-bottom: 8px;
+}
+.la-feature-desc {
+    font-size: 0.94rem;
+    color: #5a5170;
+    line-height: 1.55;
+    margin: 0;
+}
+.la-member-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid #e5d8f5;
+    border-radius: 24px;
+    padding: 28px 20px 24px 20px;
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(130, 110, 165, 0.10);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-bottom: 14px;
+}
+.la-member-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(130, 110, 165, 0.16);
+}
+.la-avatar-ring {
+    width: 176px;
+    height: 176px;
+    border-radius: 50%;
+    padding: 6px;
+    margin: 0 auto 16px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(120, 100, 150, 0.15);
+}
+.la-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #ffffff;
+    display: block;
+}
+.la-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.4rem;
+    font-weight: 800;
+}
+.la-role-pill {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 4px 13px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+}
+.la-member-name {
+    font-size: 1.28rem;
+    font-weight: 750;
+    color: #2f2842;
+    margin: 0 0 4px 0;
+}
+.la-member-nim {
+    font-size: 0.94rem;
+    color: #635a7a;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    margin: 0;
+}
+.stButton > button {
+    background: linear-gradient(135deg, #f7d6e4 0%, #dfd4fb 100%);
+    color: #2f2842 !important;
+    border: 1px solid #d7c7f0 !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    padding: 0.45rem 1.1rem !important;
+}
+.stButton > button:hover {
+    background: linear-gradient(135deg, #f2c3d8 0%, #d2c2fa 100%);
+    border-color: #c2aee8 !important;
+}
+</style>
+""",
+        unsafe_allow_html=True,
+    )
+
+
+def go_to(page_name: str):
+    st.session_state["menu_choice"] = page_name
+
+
+def load_photo_b64(
+    filenames: list[str], size: tuple[int, int] = (380, 380)
+) -> tuple[str | None, str | None]:
+    """Find and crop a team member photo cleanly into a square base64 JPEG."""
+    if not BASE_DIR.exists():
+        return None, None
+    existing = {p.name.lower(): p for p in BASE_DIR.iterdir() if p.is_file()}
+    for fname in filenames:
+        path = existing.get(fname.lower())
+        if path is None:
+            continue
+        try:
+            with Image.open(path) as raw:
+                rgba = ImageOps.exif_transpose(raw).convert("RGBA")
+                bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                bg.alpha_composite(rgba)
+                cropped = ImageOps.fit(
+                    bg.convert("RGB"),
+                    size,
+                    method=Image.Resampling.LANCZOS,
+                    centering=(0.5, 0.25),
+                )
+            buf = io.BytesIO()
+            cropped.save(buf, format="JPEG", quality=90)
+            return base64.b64encode(buf.getvalue()).decode("ascii"), path.name
+        except Exception:
+            continue
+    return None, None
+
+
+# =====================================================================
+# MENU 0: Cover & Team
+# =====================================================================
+def page_cover():
+    hero_html = (
+        '<div class="la-hero">'
+        '<div class="la-badge">Linear Algebra • Final Project</div>'
+        '<div class="la-hero-title">📐 Interactive Linear Algebra Web App</div>'
+        '<p class="la-hero-sub">'
+        'Aplikasi web interaktif berbasis Python dan Streamlit untuk menghitung '
+        'serta memvisualisasikan operasi vektor 2D/3D dan transformasi geometris '
+        'berbasis matriks secara real-time.'
+        '</p>'
+        '</div>'
+    )
+    st.markdown(hero_html, unsafe_allow_html=True)
+
+    st.markdown('<div class="la-section-title">👥 Meet Our Team</div>', unsafe_allow_html=True)
+    cols = st.columns(3, gap="medium")
+    for col, member in zip(cols, TEAM_MEMBERS):
+        b64, _ = load_photo_b64(member["files"])
+        if b64 is not None:
+            avatar_html = (
+                f'<div class="la-avatar-ring" style="background:{member["accent"]};">'
+                f'<img src="data:image/jpeg;base64,{b64}" alt="{member["name"]}" class="la-avatar-img"/>'
+                f'</div>'
+            )
+        else:
+            avatar_html = (
+                f'<div class="la-avatar-ring" style="background:{member["accent"]};">'
+                f'<div class="la-avatar-fallback" style="background:{member["bg"]};color:#4a3f6b;">'
+                f'{member["initial"]}'
+                f'</div></div>'
+            )
+        card_html = (
+            f'<div class="la-member-card" style="border-color:{member["accent"]};">'
+            f'{avatar_html}'
+            f'<div class="la-role-pill" style="background:{member["bg"]};color:#4a3f6b;border:1px solid {member["accent"]};">{member["role"]}</div>'
+            f'<div class="la-member-name">{member["name"]}</div>'
+            f'<div class="la-member-nim">ID: {member["nim"]}</div>'
+            f'</div>'
+        )
+        with col:
+            st.markdown(card_html, unsafe_allow_html=True)
+
+    st.markdown('<div class="la-section-title">✨ Features & Modules</div>', unsafe_allow_html=True)
+    f1, f2 = st.columns(2, gap="medium")
+    with f1:
+        st.markdown(
+            '<div class="la-feature-card" style="border-color:#f4c2d0;">'
+            '<div class="la-feature-title">🧮 Vector Operations & Visualization</div>'
+            '<p class="la-feature-desc">'
+            'Penjumlahan, pengurangan, perkalian skalar, dot product, cross product (3D), '
+            'magnitudo, sudut antar vektor, dan proyeksi vektor lengkap dengan langkah LaTeX '
+            'serta grafik interaktif 2D/3D.'
+            '</p></div>',
+            unsafe_allow_html=True,
+        )
+        st.button(
+            "Buka Vector Operations →",
+            on_click=go_to,
+            args=(MENU_VECTORS,),
+            key="go_vectors",
+        )
+    with f2:
+        st.markdown(
+            '<div class="la-feature-card" style="border-color:#bddcf7;">'
+            '<div class="la-feature-title">🖼️ Geometric Transformations</div>'
+            '<p class="la-feature-desc">'
+            'Unggah gambar dan terapkan rotasi, scaling, refleksi, shearing, atau translasi. '
+            'Dilengkapi matriks homogen 3×3 simbolik & numerik, determinan, perbandingan '
+            'sebelum–sesudah, serta unduh hasil PNG.'
+            '</p></div>',
+            unsafe_allow_html=True,
+        )
+        st.button(
+            "Buka Geometric Transformations →",
+            on_click=go_to,
+            args=(MENU_TRANSFORMS,),
+            key="go_transforms",
+        )
 
 
 # =====================================================================
@@ -523,12 +873,19 @@ def page_transformations():
 # Main
 # =====================================================================
 def main():
+    apply_pastel_theme()
+    if "menu_choice" not in st.session_state:
+        st.session_state["menu_choice"] = MENU_COVER
+
     st.sidebar.title("📐 Linear Algebra")
     st.sidebar.caption("Final Project — Interactive Web Application")
-    menu = st.sidebar.radio("Menu", ["Vector Operations and Visualization", "Geometric Transformations"])
+    menu = st.sidebar.radio("Menu", MENU_OPTIONS, key="menu_choice")
     st.sidebar.markdown("---")
     st.sidebar.caption("Dibuat dengan Python + Streamlit + NumPy + Plotly + Pillow.")
-    if menu == "Vector Operations and Visualization":
+
+    if menu == MENU_COVER:
+        page_cover()
+    elif menu == MENU_VECTORS:
         page_vectors()
     else:
         page_transformations()
